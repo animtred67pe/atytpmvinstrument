@@ -16,6 +16,11 @@
 				cursor: pointer;
                 text-decoration: none;
 			}
+            canvas {
+                position: absolute;
+                top: 23px;
+                left: 0;
+            }
 			.pinkfie-root {
 				margin: 0;
 			}
@@ -56,27 +61,35 @@
     </head>
     <body>
         <div id="blackp" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #111;"></div>
-        <div id="playstop" class="btnmm"><label style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);" id="playpauselabel">Play</label></div>
-		<input type="range" name="" value="0" min="0" max="1000" id="yrtyryry" style="width: 95%;">
-        <div style="position: absolute; right: 2%; bottom: 10px;">
-            <input type="range" name="" value="100" min="0" max="100" step="0.01" id="yrtyryry2" style="width: 60px; display: none;">
-            <svg width="21" height="21" id="volumeBtn">
-                <path fill="#eee" d="M2,7 L6,7 L10,5 L10,16 L6,14 L2,14" />
-                <path stroke="#eee" stroke-width="1" d="M12,8 L14,11 L12,13" />
-                <path stroke="#eee" stroke-width="1" d="M14,6 L16,8 L16,13 L14,15" />
-                <path stroke="#eee" stroke-width="1" d="M16,4 L18,6 L18,15 L16,17" />
-            </svg>
+        <div id="midcontrols">
+            <div id="playstop" class="btnmm"><label style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);" id="playpauselabel">Play</label></div>
+            <input type="range" name="" value="0" min="0" max="1000" id="yrtyryry" style="width: 95%;">
+            <div style="position: absolute; right: 2%; bottom: 10px;">
+                <input type="range" name="" value="100" min="0" max="100" step="0.01" id="yrtyryry2" style="width: 60px; display: none;">
+                <svg width="21" height="21" id="volumeBtn">
+                    <path fill="#eee" d="M2,7 L6,7 L10,5 L10,16 L6,14 L2,14" />
+                    <path stroke="#eee" stroke-width="1" d="M12,8 L14,11 L12,13" />
+                    <path stroke="#eee" stroke-width="1" d="M14,6 L16,8 L16,13 L14,15" />
+                    <path stroke="#eee" stroke-width="1" d="M16,4 L18,6 L18,15 L16,17" />
+                </svg>
+            </div>
+            <label id="cuer1" style="position: absolute; left: 2%; bottom: 55px;">--:--</label>
+            <label id="cuer2" style="position: absolute; right: 2%; bottom: 55px;">--:--</label>    
         </div>
-        <label id="cuer1" style="position: absolute; left: 2%; bottom: 55px;">--:--</label>
-        <label id="cuer2" style="position: absolute; right: 2%; bottom: 55px;">--:--</label>
+		<div style="position: absolute; right: 8px; top: 32px;">
+			<button id="vis_equalizers">Equalizers</button>
+			<button id="vis_circes">Circes</button>
+			<button id="vis_bounces">Bounces</button>
+		</div>
         <label id="cuer46" style="position: absolute; left: 20px; top: 40px;"></label>
         <label id="cuer48" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></label>
         <div style="margin: 0px; background: rgb(34, 34, 34); height: 23px; overflow: hidden; position: absolute; width: 100%;">
             <a style="cursor: pointer; text-decoration: none; color: rgb(221, 221, 221);" id="eaxdmf_open">Open .mid</a>
-            <input type="text" id="eaxdmf_url" placeholder="https://..." name="YCM_URL">
+            <input type="text" id="eaxdmf_url" placeholder="https://..." name="ycm_url">
             <a id="eaxdmf_load" style="cursor: pointer; text-decoration: none; color: rgb(221, 221, 221);">Load</a>
         </div>
         <script src="animtredinstruments.js"></script>
+		<script src="visualisation.js"></script>
 		<script>
 			(function() {
                 var blackp = document.getElementById("blackp");
@@ -90,6 +103,12 @@
 				var cuer46 = document.getElementById("cuer46");
 				var cuer48 = document.getElementById("cuer48");
 				var mid_name = "";
+
+                var midcontrols = document.getElementById("midcontrols");
+                
+                var vis_equalizers = document.getElementById("vis_equalizers");
+                var vis_circes = document.getElementById("vis_circes");
+                var vis_bounces = document.getElementById("vis_bounces");
 
                 function getDuraction(num) {
 					var txt = "";
@@ -112,10 +131,29 @@
 
                 var pkfcontrols = document.getElementById('pkfcontrols');
 
+                var hasTouch = "ontouchstart" in window;
+
                 var player = new AnimTredInstruments.Player();
 				window.player = player;
 
+                var fgdsdfsdg = new AT_Visualisation();
+
+                fgdsdfsdg.visualisationType = 0;
+
+                vis_equalizers.onclick = function() {
+                    fgdsdfsdg.visualisationType = 0;
+                }
+                vis_circes.onclick = function() {
+                    fgdsdfsdg.visualisationType = 1;
+                }
+                vis_bounces.onclick = function() {
+                    fgdsdfsdg.visualisationType = 2;
+                }
+
+				player.onplaynote = fgdsdfsdg.onplaynote;
+
 				fgdgdfg.addEventListener('input', function() {
+                    fgdsdfsdg.resetVir();
 					player.setCurrentTime(player.duration * (fgdgdfg.value / 1000));
 				}, false);
 
@@ -152,6 +190,7 @@
 				}
 
                 function loadJnx(buffer) {
+                    fgdsdfsdg.resetVir();
                     cuer46.innerHTML = "";
                     player.loadMid(buffer);
                 }
@@ -214,6 +253,19 @@
 				window.ondrop = dropHandler;
 				window.ondragover = dragOverHandler;
 
+                blackp.appendChild(fgdsdfsdg.canvas);
+
+                function _resizeV() {
+                    fgdsdfsdg.resize(window.innerWidth, window.innerHeight - 23);
+                    fgdsdfsdg.step(0);
+                }
+
+                window.addEventListener("resize", function() {
+                    _resizeV();
+                });
+                
+                _resizeV();
+
                 function openSWFfile(callback) {
                     var sa = document.createElement('input');
 					sa.type = 'file';
@@ -259,8 +311,14 @@
 					player.setVolume(fgdgdfg2.value / 100);
 				}, false);
 
+                var startT = 0;
+
                 setInterval(function() {
                     playpauselabel.textContent = player.isPaused ? "Play" : "Pause";
+
+                    fgdsdfsdg.step(player.currentTime - startT);
+
+                    startT = player.currentTime;
                     if (player.duration) fgdgdfg.value = (player.currentTime / player.duration) * 1000;
                     if (player.duration) {
                         cuer1.textContent = getDuraction(player.currentTime);

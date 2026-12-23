@@ -199,7 +199,8 @@
 					var f_ggg =  "Time: " + getDuraction(player.currentTime) + "/" + getDuraction(Math.ceil(player.duration)) + " Notes: " + player.getNoteTracker() + "/" + player.getNoteLength()  + " Tempos: " +  player.getTempoTracker() + "/" + player.getTempoLength();
 					if (z_dir3_3 && (f_ggg !== cuer.innerHTML)) 
 						cuer.innerHTML = f_ggg;
-					var gfdgfdg = "Type: " + player.formatType + " Tracks: " + player.trackQueue.length + " PPQN: " + player.timeDivision + " " + (Math.round(((60000000 / player.timeDivision) / (player.tempo)) * 10) / 10) + "BPM Tick: " + Math.round(player.currentPulse) + "/" + player.getPulseCounterLength();
+					var gfdgfdg = "Type: " + player.formatType + " Tracks: " + player.trackQueue.length + " PPQN: " + player.timeDivision + " " + (Math.round((60 / player.tempo) * 10) / 10) + "BPM ";
+					gfdgfdg += player.getTimeSignature();
 					if ((gfdgfdg !== cuer44.innerHTML))
 						cuer44.innerHTML = gfdgfdg;
 					pianoCTX.clearRect(0, 0, 748, 80);

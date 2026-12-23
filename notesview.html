@@ -289,6 +289,7 @@
 							}
 						}
 					}
+					f6fhf = player.notesPlayings.length;
 					ctx2.clearRect(0, 0, hfggf2.width, hfggf2.height);
 					ctx2.fillStyle = "#eee";
 					ctx2.fillRect(0, 0, hfggf2.width, hfggf2.height);
@@ -309,7 +310,7 @@
 						ctx3.fillRect(0, (i * 9), 1000, 9);
 					}
 					ctx3.save();
-					var _displaySpeed = ss_isplaySpeed * (player.tempo / 1000000);
+					var _displaySpeed = (ss_isplaySpeed * player.tempo) / player.timeDivision;
 					var resultR = [];
 					resultR[0] = false;
 					resultR[1] = 0;
@@ -409,7 +410,11 @@
 					ctx2.fillStyle = "#000";
 					ctx2.textAlign = "left";
 					ctx2.font = "18px Arial";
-					ctx2.fillText("Tracks: " + player.trackQueue.length + ' Type: ' + player.formatType + ' PPQN: ' + player.timeDivision + " " + (Math.round(((60000000 / player.timeDivision) / (player.tempo)) * 10) / 10) + "BPM notes: " + player.getNoteTracker() + "/" + player.getNoteLength() + " tempos: " + player.getTempoTracker() + "/" + player.getTempoLength() + " Voices: " + f6fhf, 260, 25);
+					ctx2.fillText("Tracks: " + player.trackQueue.length + ' Type: ' + player.formatType + ' PPQN: ' + player.timeDivision + " " + (Math.round((60 / player.tempo) * 10) / 10) + "BPM notes: " + player.getNoteTracker() + "/" + player.getNoteLength() + " tempos: " + player.getTempoTracker() + "/" + player.getTempoLength() + " Voices: " + f6fhf, 260, 25);
+					ctx2.fillStyle = "#000";
+					ctx2.textAlign = "right";
+					ctx2.font = "18px Arial";
+					ctx2.fillText(player.getTimeSignature(), 1260, 25);
 					ctx2.fillStyle = "#000";
 					ctx2.fillRect(260, (25 + 10), 1000, 18);
 					ctx2.fillStyle = "#0f0";

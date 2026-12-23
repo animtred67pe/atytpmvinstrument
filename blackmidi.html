@@ -495,7 +495,7 @@ void main() {
                 return txt;
             }
 
-            var tempos = [[0, 0, 0.001]];
+            var tempos = [[0, 0, 0.5]];
             var tempoIdx = 1;
 
             var bdfgdgd = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -503,6 +503,7 @@ void main() {
             var noteChannelColor = [channelColor4, channelColor];
 
             function renderNotes(typ) {
+                var timeDivision = player.timeDivision;
                 var fx, fw, fh, fy, color;
                 for (var trackID = 0; trackID < player.trackQueue.length; trackID++) {
                     var _oti = tempoIdx;
@@ -520,8 +521,8 @@ void main() {
                             var noteOff = noteQueue.tickOff[id];
                             while(true) {
                                 var tt = tempos[_oti - 1];
-                                TINEd = tt[1] + ((noteOn - tt[0]) * tt[2]);
-                                if ((_oti < tempos.length) && !(TINEd < tempos[_oti][1])) {
+                                TINEd = tt[1] + (((noteOn - tt[0]) * tt[2]) / timeDivision);
+                                if ((_oti < tempos.length) && (TINEd >= tempos[_oti][1])) {
                                     _oti++;
                                 } else {
                                     break;
@@ -539,13 +540,13 @@ void main() {
                                 while(prfc > 0) {
                                     var tt = tempos[_tic];
                                     if ((_tic < tempos.length) && ((pfc + prfc) > tt[0])) {
-                                        durH += (tt[0] - pfc) * tempo;
-                                        prfc += (pfc - tt[0]);
+                                        durH += ((tt[0] - pfc) / timeDivision) * tempo;
+                                        prfc += pfc - tt[0];
                                         pfc = tt[0];
                                         tempo = tt[2];
                                         _tic++;
                                     } else {
-                                        durH += prfc * tempo;
+                                        durH += (prfc * tempo) / timeDivision;
                                         prfc = 0;
                                     }
                                 }
@@ -652,9 +653,11 @@ void main() {
                 renderer.flush();    
                 var __gfd = "Time: " + getDuraction(player.currentTime) + " / " + getDuraction(Math.ceil(player.duration));
                 __gfd += "<br>" + "Notes: " + player.getNoteTracker() + " / " + player.getNoteLength();
-                __gfd += "<br>" + "Tempos: " + player.getTempoTracker() + " / " + player.getTempoLength();
+                __gfd += "<br>" + "Tempo: " + (Math.round((60 / player.tempo) * 10) / 10) + "BPM";
+                __gfd += "<br>" + "Time Signature: " + player.getTimeSignature();
                 __gfd += "<br>" + "Polyphony: " + polyphon;
                 __gfd += "<br>" + "Renderer: " + renderer.name;
+                
                 oaG.innerHTML = __gfd;
             }
 
@@ -692,8 +695,9 @@ void main() {
                     });
                 }
                 var tempoTick = 0;
-                var tempo = 500000 / player.timeDivision;
-                var result = [[0, 0, tempo / 1000000]];
+                var timeDivision = player.timeDivision;
+                var tempo = 0.5;
+                var result = [[0, 0, tempo]];
                 while (true) {
                     var resTT = null;
                     var resTrack = null;
@@ -711,10 +715,10 @@ void main() {
                         }
                     }
                     if (resTrack != null) {
-                        duration += (resTT - tempoTick) * tempo;
+                        duration += ((resTT - tempoTick) / timeDivision) * tempo;
                         tempoTick = resTT;
-                        tempo = resValue / player.timeDivision;
-                        result.push([tempoTick, duration / 1000000, tempo / 1000000]);
+                        tempo = resValue / 1000000;
+                        result.push([tempoTick, duration, tempo]);
                         _tracks[resTrack].tempoIdx++;
                     } else {
                         break;

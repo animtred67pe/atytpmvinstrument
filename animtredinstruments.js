@@ -47,7 +47,7 @@ var AnimTredInstruments = (function() {
     "unknown_2": ["Unknown2"],
     "unknown_3": ["Unknown3"]
   };
-  var INSTRUMENT_INFO =  {
+  var INSTRUMENT_INFO = {
     "piano": [
       [60, "Piano_C4", 60, null, 0.1],
       [84, "Piano_C6", 84, null, 0.1]
@@ -75,16 +75,19 @@ var AnimTredInstruments = (function() {
       [60, "ChurchOrgan", 60, [0.14413, 0.15951], 0.1]
     ],
     "accordion": [
-      [60, "Accordion", 60, [0.2295, 0.23333]]
+      [60, "Accordion", 59.9, [0.2295, 0.23333]]
     ],
     "tango accordion": [
-      [60, "TangoAccordion", 60, [0.03518, 0.05454]]
+      [60, "TangoAccordion", 60, [0.03518, 0.0545]]
     ],
     "harmonica": [
       [60, "Harmonica", 60, [0.15032, 0.17322]]
     ],
     "guitar": [
       [60, "Guitar", 60, null, 0.1]
+    ],
+    "jazz guitar": [
+      [60, "JazzGuitar", 60, [0.02298, 0.0344], 0.1, 0, 0, 2]
     ],
     "electric guitar": [
       [60, "ElectricGuitar", 60, null, 0.1]
@@ -186,7 +189,7 @@ var AnimTredInstruments = (function() {
       [60, "Agogo_C4", 60, null, 0.1]
     ],
     "steel drum": [
-      [60, "SteelDrum", 60, null, 0.5, 0, 0, 2]
+      [60, "SteelDrum", 60.16, null, 0.5, 0, 0, 2]
     ],
     "woodblock": [
       [60, "WoodBlock", 62.6, null]
@@ -211,8 +214,8 @@ var AnimTredInstruments = (function() {
     "marimba", "marimba", "tubular bells", "guitar",
     "organ", "organ", "organ", "church organ",
     "organ", "accordion", "harmonica", "tango accordion",
-    "guitar", "guitar", "electric guitar", "electric guitar",
-    "electric guitar", "overdriven guitar", "overdriven guitar", "overdriven guitar",
+    "guitar", "guitar", "jazz guitar", "electric guitar",
+    "jazz guitar", "overdriven guitar", "overdriven guitar", "overdriven guitar",
     "bass", "bass", "bass", "bass",
     "bass", "bass", "bass", "bass",
     "cello", "cello", "violin", "violin",
@@ -324,7 +327,7 @@ var AnimTredInstruments = (function() {
     null,
     "unknown_3"
   ]];
-  var SOUNDBANKS ={
+  var SOUNDBANKS = {
     "My little pony friendship is magic season 1 episode 18 _The Show Stoppers": {
       "Piano_C4": "instruments/the_show_stoppers_C4.wav",
       "Piano_C6": "instruments/the_show_stoppers_C6.wav"
@@ -354,7 +357,8 @@ var AnimTredInstruments = (function() {
       "HandClap": "drums/rainbowdash-applejack-handclap.wav"
     },
     "MLP FIM Season 7 Episode 13 - The Perfect Pear": {
-      "Guitar": "instruments/mlp-pearbutter-guitar.wav"
+      "Guitar": "instruments/mlp-pearbutter-guitar-1.wav",
+      "JazzGuitar": "instruments/mlp-pearbutter-guitar-2.wav"
     },
     "My Little Pony: Friendship is Magic - Season 4 Episode 3": {
       "ElectricPiano": "instruments/mlp-s4e3-820-1.wav",
@@ -878,10 +882,9 @@ var AnimTredInstruments = (function() {
                 break;
               case 88:
                 timeSignature.tick.push(pulseCounter);
-                timeSignature.numerator.push(_data[index++]);
-                timeSignature.denominator.push(_data[index++]);
-                index -= 2;
                 var ii = _readVariableLength();
+                timeSignature.numerator.push(_data[index]);
+                timeSignature.denominator.push(_data[index + 1]);
                 index += ii;
                 break;
               case 89:
@@ -1112,6 +1115,7 @@ var AnimTredInstruments = (function() {
     this.controllerIndex = 0;
     this.pitchBendIndex = 0;
     this.sysExIndex = 0;
+    this.timeSignatureIndex = 0;
   }
   Track.prototype.resetNotes = function() {
     this.noteIndex = 0;
@@ -1223,7 +1227,6 @@ var AnimTredInstruments = (function() {
   var TRACKER_CONTROLLER = 2;
   var TRACKER_PITCH = 3;
   var TRACKER_SYSEX = 4;
-  var TRACKER_TEXT = 5;
   var Player = function() {
     this._debug = false;
     this.node = audioContext.createGain();
@@ -1253,13 +1256,18 @@ var AnimTredInstruments = (function() {
       this.notesPlayingChannel[i] = gg;
       this.channels.push(new Channel());
     }
+    this.notesPlayings = [];
     this.instrumentMidi = [];
     this.drumMidi = [];
     this.trackQueue = [];
     this.formatType = 0;
     this.timeDivision = 500;
     this.currentPulse = 0;
-    this.tempo = 0;
+    this._timeSignatureTick = 0;
+    this._timeSignatureNext = 0;
+    this._timeSignatureSpeed = 1;
+    this.timeSignature = 4;
+    this.tempo = 0.5;
     this.tempoTick = 0;
     this.tempoTime = 0;
     this._currentTimeLast = 0;
@@ -1320,13 +1328,20 @@ var AnimTredInstruments = (function() {
       this.channels[i].reset();
     }
   }
+  Player.prototype.resetTimeSignature = function() {
+    this._timeSignatureTick = 0;
+    this._timeSignatureNext = 0;
+    this._timeSignatureSpeed = 1;
+    this.timeSignature = 4;
+  }
   Player.prototype.cleanup = function() {
     this.stop();
     this.resetEffect();
     this.isPaused = true;
     this.duration = 0;
     this.trackQueue = [];
-    this.tempo = 0;
+    this.resetTimeSignature();
+    this.tempo = 0.5;
     this.tempoTick = 0;
     this.tempoTime = 0;
     this.formatType = 0;
@@ -1340,7 +1355,8 @@ var AnimTredInstruments = (function() {
       this.oncleanup();
   }
   Player.prototype.resetTrack = function(isEffect) {
-    this.tempo = 500000 / this.timeDivision;
+    this.resetTimeSignature();
+    this.tempo = 0.5;
     this.tempoTick = 0;
     this.tempoTime = 0;
     this.currentPulse = 0;
@@ -1538,7 +1554,7 @@ var AnimTredInstruments = (function() {
       gain.value = volume;
       var attackGain = audioContext.createGain();
       var releaseGain = audioContext.createGain();
-      var releaseDuration = span[4] || 0;
+      var releaseDuration = span[4] || 0.02;
       var attackEnd = span[5] || 0;
       var holdEnd = span[6] || 0;
       var decayEnd = span[7] || 0;
@@ -1698,6 +1714,14 @@ var AnimTredInstruments = (function() {
     if (channel == 9) return 0;
     return this.channels[channel].bend * this.channels[channel].bendsense;
   }
+  Player.prototype.getTimeSignature = function() {
+    var tick = this._timeSignatureNext + ((this.currentPulse - this._timeSignatureTick) * this._timeSignatureSpeed);
+    var p_tick_floor = Math.floor(tick / this.timeDivision);
+    var _t = tick * (this.timeSignature / 4);
+    var p_tick_modulo = Math.floor(_t % this.timeDivision);
+    var pt = Math.floor(_t / this.timeDivision);
+    return (Math.floor(p_tick_floor / 4) + 1) + " " + ((pt % this.timeSignature) + 1) + " " + p_tick_modulo;
+  }
   Player.prototype._startNote = function(n) {
     if (this.isEffect && n.track) if (this._getSustainPedalChannel(n.channel)) n.sustain = true;
   }
@@ -1754,8 +1778,65 @@ var AnimTredInstruments = (function() {
         this._currentTimeLast = 0;
       }
     }
-    this._stepUpdateTimeTracks(this.currentTime * 1000000);
+    this._stepUpdateTimeTracks(this.currentTime);
+    this._trackTimeSignature();
     this._trackAllUpdate();
+  }
+  Player.prototype._stepUpdateTimeTracks = function(time) {
+    while (true) {
+      var resTT = null;
+      var resTrack = null;
+      var resSetting = null;
+      for (var i = 0; i < this.trackQueue.length; i++) {
+        var track = this.trackQueue[i];
+        var _tempoQueue = track.tempoQueue;
+        if (track.tempoTracker < _tempoQueue.tick.length) {
+          var tt = _tempoQueue.tick[track.tempoTracker];
+          if (resTT == null || tt < resTT) {
+            resTT = tt;
+            resSetting = _tempoQueue.setting[track.tempoTracker];
+            resTrack = track;
+          }
+        }
+      }
+      var _currentPulse = this.tempoTick + (((time - this.tempoTime) / this.tempo) * this.timeDivision);
+      if (resTrack && _currentPulse > resTT) {
+        var tt = Math.max(resTT, this.tempoTick);
+        this.tempoTime += ((tt - this.tempoTick) * this.tempo) / this.timeDivision;
+        this.tempoTick = tt;
+        this.tempo = resSetting / 1000000;
+        resTrack.tempoTracker++;
+      } else {
+        this.currentPulse = _currentPulse;
+        break;
+      }
+    }
+  }
+  Player.prototype._trackTimeSignature = function() {
+    while(true) {
+      var resTT = null;
+      var resTrack = null;
+      for (var i = 0; i < this.trackQueue.length; i++) {
+        var track = this.trackQueue[i];
+        var tt = getNextTick(track.timeSignatureQueue.tick, track.timeSignatureIndex, resTT);
+        if (tt != null) {
+          resTT = tt;
+          resTrack = track;
+        }
+      }
+      if (resTrack && this.currentPulse > resTT) {
+        var _tQueue = resTrack.timeSignatureQueue;
+        var numerator = _tQueue.numerator[resTrack.timeSignatureIndex];
+        var denominator = Math.pow(2, _tQueue.denominator[resTrack.timeSignatureIndex]);
+        this._timeSignatureNext += (resTT - this._timeSignatureTick) * this._timeSignatureSpeed;
+        this._timeSignatureTick = resTT;
+        this._timeSignatureSpeed = denominator / numerator;
+        this.timeSignature = numerator;
+        resTrack.timeSignatureIndex++;
+      } else {
+        break;
+      }
+    }
   }
   Player.prototype._trackAllUpdate = function() {
     while(true) {
@@ -1788,18 +1869,11 @@ var AnimTredInstruments = (function() {
           resTrack = track;
           type = TRACKER_SYSEX;
         }
-        var tt = getNextTick(track.textQueue.tick, track.textIndex, resTT);
-        if (tt != null) {
-          resTT = tt;
-          resTrack = track;
-          type = TRACKER_TEXT;
-        }
       }
       if (resTrack && this.currentPulse > resTT) {
         var _programQueue = resTrack.programQueue;
         var _pitchBendQueue = resTrack.pitchBendQueue;
         var _controllerQueue = resTrack.controllerQueue;
-        var _textQueue = resTrack.textQueue;
         var _systemExclusiveQueue = resTrack.systemExclusiveQueue;
         switch (type) {
           case TRACKER_PROGRAM:
@@ -1823,41 +1897,8 @@ var AnimTredInstruments = (function() {
             this.realTime_SysEx(data, data.length, fx);
             resTrack.sysExIndex++;
             break;
-          case TRACKER_TEXT:
-            if (this.ontext) this.ontext(_textQueue.type[resTrack.textIndex], _textQueue.text[resTrack.textIndex]);
-            resTrack.textIndex++;
-            break;
         }
       } else {
-        break;
-      }
-    }
-  }
-  Player.prototype._stepUpdateTimeTracks = function(time) {
-    while (true) {
-      var resTT = null;
-      var resTrack = null;
-      var resSetting = null;
-      for (var i = 0; i < this.trackQueue.length; i++) {
-        var track = this.trackQueue[i];
-        var _tempoQueue = track.tempoQueue;
-        if (track.tempoTracker < _tempoQueue.tick.length) {
-          var tt = Math.max(_tempoQueue.tick[track.tempoTracker], this.tempoTick);
-          if (resTT == null || tt < resTT) {
-            resTT = tt;
-            resSetting = _tempoQueue.setting[track.tempoTracker];
-            resTrack = track;
-          }
-        }
-      }
-      var _currentPulse = this.tempoTick + ((time - this.tempoTime) / this.tempo);
-      if (resTrack && _currentPulse > resTT) {
-        this.tempoTime += (resTT - this.tempoTick) * this.tempo;
-        this.tempoTick = resTT;
-        this.tempo = resSetting / this.timeDivision;
-        resTrack.tempoTracker++;
-      } else {
-        this.currentPulse = _currentPulse;
         break;
       }
     }
@@ -2086,7 +2127,7 @@ var AnimTredInstruments = (function() {
         if (this.onplaynote) {
           this.onplaynote({
             pitch: pitch,
-            beats: ((tickOff - tickOn) * this.tempo) / 1000000,
+            beats: ((tickOff - tickOn) / this.timeDivision) * this.tempo,
             program: program,
             volume: volume,
             channel: channel
@@ -2127,6 +2168,7 @@ var AnimTredInstruments = (function() {
             this._updateEffectNote(h);
             if (!loop) setEndedFunc(h);
             source.start(audioContext.currentTime, 0);
+            this.notesPlayings.push(h);
             h.isPlay = true;
           }
         }
@@ -2134,55 +2176,66 @@ var AnimTredInstruments = (function() {
     }
   }
   Player.prototype._stepNotesPlaying = function() {
-    if (this.concurrencyCounter == 0) return;
     var _d = this._date;
-    for (var channel = 0; channel < 16; channel++) {
-      var _notesPlaying = this.notesPlayingChannel[channel];
-      for (var i = 0; i < _notesPlaying.length; i++) {
-        var note = _notesPlaying[i];
-        if (!note) continue;
-        if (!note.ended) {
-          if (!("startTime" in note)) 
-            note.startTime = _d;
-          var _date = _d - note.startTime;
-          var envelopeVolume = 1;
-          if (_date < note.attackEnd) 
-            envelopeVolume *= _date / note.attackEnd;
-          if (note.decayEnd && (_date > note.holdEnd)) {
-            if (_date < note.decayEnd) {
-              envelopeVolume *= 1 - ((_date - note.holdEnd) / (note.decayEnd - note.holdEnd));
-            } else {
-              envelopeVolume *= 0;
-            }
+    var gfdgd = false;
+    for (var i = 0; i < this.notesPlayings.length; i++) {
+      var note = this.notesPlayings[i];
+      if (!note.ended) {
+        if (!("startTime" in note)) 
+          note.startTime = _d;
+        var _date = _d - note.startTime;
+        var envelopeVolume = 1;
+        if (_date < note.attackEnd) 
+          envelopeVolume *= _date / note.attackEnd;
+        if (note.decayEnd && (_date > note.holdEnd)) {
+          if (_date < note.decayEnd) {
+            envelopeVolume *= 1 - ((_date - note.holdEnd) / (note.decayEnd - note.holdEnd));
+          } else {
+            envelopeVolume *= 0;
           }
-          var isNoteOff = this.currentPulse >= note.tickOff;
-          var _release = note.release;
-          if (_release) {
-            if (!note.sustain && isNoteOff) note.noteOff = true;
-            else if (this.currentPulse < note.tickOn) note.ended = true;
-            if (note.noteOff) {
-              if (!("startTime" in _release)) 
-                _release.startTime = _d;
-              if (_release.duration) {
-                envelopeVolume *= Math.max(0, 1 - ((_d - _release.startTime) / _release.duration));
-                if ((_d - _release.startTime) >= _release.duration && isNoteOff) 
-                  note.ended = true;
-              } else if (isNoteOff) {
-                note.ended = true;
-              }
-            }
-          } else if (!note.sustain && isNoteOff && note.isStop) {
-            note.ended = true;
-          }
-          note.envelopeVolume = envelopeVolume;
-          this._updateEffectNote(note);
         }
-        if (note.ended) {
+        var isNoteOff = this.currentPulse >= note.tickOff;
+        var _release = note.release;
+        if (_release) {
+          if (!note.sustain && isNoteOff) note.noteOff = true;
+          else if (this.currentPulse < note.tickOn) note.ended = true;
+          if (note.noteOff) {
+            if (!("startTime" in _release)) 
+              _release.startTime = _d;
+            if (_release.duration) {
+              envelopeVolume *= Math.max(0, 1 - ((_d - _release.startTime) / _release.duration));
+              if ((_d - _release.startTime) >= _release.duration && isNoteOff) 
+                note.ended = true;
+            } else if (isNoteOff) {
+              note.ended = true;
+            }
+          }
+        } else if (!note.sustain && isNoteOff && note.isStop) {
+          note.ended = true;
+        }
+        note.envelopeVolume = envelopeVolume;
+        this._updateEffectNote(note);
+      }
+      if (note.ended) {
+        var _op = this.notesPlayingChannel[note.channel];
+        if (_op[note.pitch] === note) {
           this._noteStop(note);
           this.concurrencyCounter--;
-          _notesPlaying[i] = null;
+          _op[note.pitch] = null;
+        }
+        this.notesPlayings[i] = null;
+        gfdgd = true;
+      }
+    }
+    if (gfdgd) {
+      var gghjghjgh = [];
+      for (var i = 0; i < this.notesPlayings.length; i++) {
+        var gfgfgj = this.notesPlayings[i];
+        if (gfgfgj) {
+          gghjghjgh.push(gfgfgj);
         }
       }
+      this.notesPlayings = gghjghjgh;  
     }
   }
   Player.prototype.loadMid = function(data) {
@@ -2234,7 +2287,7 @@ var AnimTredInstruments = (function() {
       });
     }
     var tempoTick = 0;
-    var tempo = 500000 / this.timeDivision;
+    var tempo = 0.5;
     while (true) {
       var resTT = null;
       var resTrack = null;
@@ -2243,7 +2296,7 @@ var AnimTredInstruments = (function() {
         var _track = _tracks[i];
         var _tempoQueue = this.trackQueue[i].tempoQueue;
         if (_track.tempoIdx < _tempoQueue.tick.length) {
-          var tt = Math.min(Math.max(_tempoQueue.tick[_track.tempoIdx], tempoTick), _pulseCounterLength);
+          var tt = _tempoQueue.tick[_track.tempoIdx];
           if (resTT == null || tt < resTT) {
             resValue = _tempoQueue.setting[_track.tempoIdx];
             resTT = tt;
@@ -2252,16 +2305,17 @@ var AnimTredInstruments = (function() {
         }
       }
       if (resTrack != null) {
-        duration += (resTT - tempoTick) * tempo;
-        tempoTick = resTT;
-        tempo = resValue / this.timeDivision;
+        var tt = Math.min(Math.max(resTT, tempoTick), _pulseCounterLength);
+        duration += ((tt - tempoTick) / this.timeDivision) * tempo;
+        tempoTick = tt;
+        tempo = resValue / 1000000;
         _tracks[resTrack].tempoIdx++;
       } else {
         break;
       }
     }
-    duration += (_pulseCounterLength - tempoTick) * tempo;
-    return duration / 1000000;
+    duration += ((_pulseCounterLength - tempoTick) / this.timeDivision) * tempo;
+    return duration;
   }
   Player.prototype._init = function(data) {
     this.currentTime = 0;
@@ -2271,7 +2325,7 @@ var AnimTredInstruments = (function() {
     this.formatType = data.formatType;
     for (var i = 0; i < tracks.length; i++) 
       this.trackQueue.push(new Track(i + 1, tracks[i]));
-    this.tempo = 500000 / data.timeDivision;
+    this.tempo = 0.5;
     this.duration = this.getDuration();
     this.resetTrack();
   }
